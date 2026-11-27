@@ -33,5 +33,6 @@
 | 5 | Continuous Integration | [lab5](lab5/README.md) | `.github/workflows/ci*.yml`, `scripts/ci.sh`, `.github/CODEOWNERS` | вкладка Actions, `make ci` |
 | 6 | Continuous Delivery | [lab6](lab6/README.md) | `.github/workflows/cd.yml`, `deploy/staging/`, `scripts/cd.sh` | `make cd-deploy TAG=...` |
 | 7 | Управление конфигурацией (Ansible) | [lab7](lab7/README.md) | `infra/ansible/`, `.github/workflows/infra.yml` | `make infra-apply ENV=staging`, `make infra-test` |
+| 8 | Наблюдаемость, диагностика и итоговый процесс | [lab8](lab8/README.md) | `compose.observability.yml`, `observability/`, `app/metrics.py` | [Запуск на Windows](lab8/ЗАПУСК.md) |
 
 Версии по тегам: `git checkout v0.1.0` — состояние ЛР1, `v0.5.0` — ЛР4–5, `v0.6.0` — ЛР6, `v0.7.0` — ЛР7.

@@ -74,8 +74,12 @@ trap cleanup EXIT
 
 api() { # api METHOD PATH [JSON] → тело ответа; код ответа в $REPORTS/.code
   local method=$1 path=$2 data=${3:-}
-  curl -sS -o "$REPORTS/.body" -w '%{http_code}' -u "admin:${ADMIN_PASS}" -X "$method" \
-       -H 'Content-Type: application/json' ${data:+-d "$data"} "$BASE$path" > "$REPORTS/.code"
+  local body=()
+  [ -z "$data" ] || body=(--data-binary @-)
+  # stdin сохраняет UTF-8 JSON в Git Bash на Windows.
+  printf '%s' "$data" | curl -sS -o "$REPORTS/.body" -w '%{http_code}' \
+       -u "admin:${ADMIN_PASS}" -X "$method" -H 'Content-Type: application/json' \
+       "${body[@]}" "$BASE$path" > "$REPORTS/.code"
   cat "$REPORTS/.body"
 }
 code() { cat "$REPORTS/.code"; }
@@ -108,6 +112,17 @@ dc ps --format 'table {{.Service}}\t{{.Status}}'
 health=$(curl -fsS "$BASE/health") || fail "/health через nginx недоступен"
 grep -q '"database":"ok"' <<<"$health" || fail "/health: $health"
 ok "через nginx: $health"
+
+metrics_probe='from urllib.request import urlopen; print(urlopen("http://127.0.0.1:8000/metrics", timeout=5).read().decode())'
+for svc in app1 app2; do
+  metrics=$(printf '%s\n' "$metrics_probe" | dc exec -T "$svc" python) \
+    || fail "$svc не отдаёт метрики"
+  grep -q '^cityduma_database_up 1\.0$' <<<"$metrics" || fail "$svc: нет метрики готовности БД"
+  grep -q '^cityduma_held_sessions ' <<<"$metrics" || fail "$svc: нет метрики заседаний"
+done
+[ "$(curl -sS -o /dev/null -w '%{http_code}' "$BASE/metrics")" = 404 ] \
+  || fail "/metrics доступен через внешний порт nginx"
+ok "метрики обеих реплик доступны во внутренней сети"
 
 # ─── 4. Пользователь процессов ───────────────────────────────────────────────
 step "Процессы работают не от root"

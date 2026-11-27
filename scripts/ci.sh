@@ -179,6 +179,13 @@ stage_container() {
   log "make container-check на образе $IMAGE:$IMAGE_TAG"
   ensure_tools
   APP_IMAGE="$IMAGE" APP_TAG="$IMAGE_TAG" SKIP_BUILD=1 PY=python3 ./scripts/container_check.sh
+  log "Правила наблюдаемости и сценарий отказа PostgreSQL (promtool)"
+  docker run --rm --entrypoint /bin/promtool \
+    -v "$PWD/observability/prometheus:/etc/prometheus:ro" -w /etc/prometheus \
+    prom/prometheus:v3.5.0 check config prometheus.yml
+  docker run --rm --entrypoint /bin/promtool \
+    -v "$PWD/observability/prometheus:/etc/prometheus:ro" -w /etc/prometheus \
+    prom/prometheus:v3.5.0 test rules alerts.test.yml
   log "уязвимости образа (trivy): CRITICAL с исправлением — ошибка"
   docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" \
     image --quiet --format table --severity HIGH,CRITICAL "$IMAGE:$IMAGE_TAG" \

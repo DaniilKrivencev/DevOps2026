@@ -92,7 +92,8 @@ Windows (PowerShell): `py -3.12 -m venv .venv; .venv\Scripts\pip install -r requ
 ├── Dockerfile, .dockerignore, docker-compose.yml, nginx/   # ЛР4
 ├── .github/             # ЛР5: workflows CI, CODEOWNERS
 ├── infra/ansible/       # ЛР7: инфраструктура как код (Ansible)
-├── labs/lab1 … lab7/    # отчёты и материалы по каждой лабораторной (см. labs/README.md)
+├── observability/       # ЛР8: Prometheus, Grafana и правила оповещения
+├── labs/lab1 … lab8/    # отчёты и материалы по каждой лабораторной (см. labs/README.md)
 ├── Makefile             # единый интерфейс команд
 └── CONTRIBUTING.md      # правила внесения изменений (GitFlow, запреты, приёмка)
 ```
@@ -113,6 +114,7 @@ Windows (PowerShell): `py -3.12 -m venv .venv; .venv\Scripts\pip install -r requ
 | 5 | Continuous Integration | [labs/lab5](labs/lab5/README.md) | `v0.5.0` |
 | 6 | Continuous Delivery и проверка релиза | [labs/lab6](labs/lab6/README.md) | `v0.6.0` |
 | 7 | Управление конфигурацией и воспроизводимая инфраструктура | [labs/lab7](labs/lab7/README.md) | `v0.7.0` |
+| 8 | Наблюдаемость и диагностика | [labs/lab8](labs/lab8/README.md) | `0.8.0` |
 
 ## Конфигурация
 
