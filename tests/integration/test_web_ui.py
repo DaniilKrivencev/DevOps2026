@@ -37,4 +37,5 @@ async def test_health_reports_database_error(client):
     fastapi_app.dependency_overrides[get_db] = broken_db
     r = await client.get("/health")
     assert r.status_code == 200
-    assert r.json()["database"].startswith("error: db is down")
+    assert r.json()["database"] == "error"
+    assert "db is down" not in r.text

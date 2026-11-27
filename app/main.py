@@ -1,10 +1,11 @@
 """Main FastAPI application entry point."""
 
+import asyncio
 import os
 import socket
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
@@ -12,11 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import User, current_user
 from app.database import engine, get_db
+from app.logging_setup import API_PREFIX, log_database_failure, logger, setup_logging
 from app.logging_setup import install as install_logging
-from app.logging_setup import logger, setup_logging
+from app.metrics import Metrics
 from app.routers import agenda, attendance, commissions, deputies, sessions
 
-APP_VERSION = "0.7.3"
+APP_VERSION = "0.8.0"
 
 # Идентификатор экземпляра: при нескольких копиях за балансировщиком (ЛР4)
 # видно, какой экземпляр обработал запрос. В контейнере hostname = id контейнера.
@@ -41,7 +43,8 @@ app = FastAPI(
     version=APP_VERSION,
     lifespan=lifespan,
 )
-install_logging(app)
+metrics = Metrics()
+install_logging(app, metrics.observe)
 
 
 @app.middleware("http")
@@ -52,11 +55,11 @@ async def add_instance_header(request: Request, call_next):
 
 
 # ─── Routers ──────────────────────────────────────────────────────────────────
-app.include_router(deputies.router, prefix="/api/v1")
-app.include_router(commissions.router, prefix="/api/v1")
-app.include_router(sessions.router, prefix="/api/v1")
-app.include_router(attendance.router, prefix="/api/v1")
-app.include_router(agenda.router, prefix="/api/v1")
+app.include_router(deputies.router, prefix=API_PREFIX)
+app.include_router(commissions.router, prefix=API_PREFIX)
+app.include_router(sessions.router, prefix=API_PREFIX)
+app.include_router(attendance.router, prefix=API_PREFIX)
+app.include_router(agenda.router, prefix=API_PREFIX)
 
 # ─── Templates ────────────────────────────────────────────────────────────────
 templates = Jinja2Templates(directory=os.path.join(os.path.dirname(__file__), "templates"))
@@ -64,20 +67,26 @@ templates = Jinja2Templates(directory=os.path.join(os.path.dirname(__file__), "t
 
 # ─── Health check ─────────────────────────────────────────────────────────────
 @app.get("/health", tags=["system"])
-async def health(db: AsyncSession = Depends(get_db)):
+async def health(request: Request, db: AsyncSession = Depends(get_db)):
     """Service health check — проверяет соединение с БД."""
     db_status = "ok"
     try:
-        await db.execute(text("SELECT 1"))
+        async with asyncio.timeout(3):
+            await db.execute(text("SELECT 1"))
     except Exception as exc:  # health должен отвечать даже при недоступной БД
-        logger.error("health: database unavailable: %s", exc)
-        db_status = f"error: {exc}"
+        log_database_failure(request, exc)
+        db_status = "error"
     return {
         "status": "ok",
         "database": db_status,
         "version": APP_VERSION,
         "instance": INSTANCE_ID,
     }
+
+
+@app.get("/metrics", include_in_schema=False)
+async def prometheus_metrics(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
+    return await metrics.response(request, db)
 
 
 # ─── Авторизация ──────────────────────────────────────────────────────────────

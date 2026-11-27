@@ -16,7 +16,6 @@
 from __future__ import annotations
 
 import hmac
-import logging
 from dataclasses import dataclass
 from typing import Annotated
 
@@ -24,8 +23,6 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 from app.config import get_app_env, get_auth_users_raw
-
-logger = logging.getLogger("cityduma.auth")
 
 ROLES = ("admin", "secretary")
 # Только для локальной разработки и тестов, в production не используются.
@@ -49,10 +46,10 @@ def parse_users(raw: str) -> dict[str, tuple[str, str]]:
             continue
         parts = chunk.split(":")
         if len(parts) != 3 or not all(parts):
-            raise ValueError(f"AUTH_USERS: неверный формат записи '{parts[0]}:...'")
+            raise ValueError("AUTH_USERS: неверный формат записи")
         username, password, role = parts
         if role not in ROLES:
-            raise ValueError(f"AUTH_USERS: неизвестная роль '{role}' у '{username}'")
+            raise ValueError("AUTH_USERS: неизвестная роль")
         users[username] = (password, role)
     if not users:
         raise ValueError("AUTH_USERS: не задано ни одной учётной записи")
@@ -93,7 +90,6 @@ async def current_user(
         raise _unauthorized("Authentication required")
     user = authenticate(credentials.username, credentials.password)
     if user is None:
-        logger.warning("auth failed for user=%s", credentials.username)
         raise _unauthorized("Invalid username or password")
     return user
 
@@ -103,7 +99,6 @@ def require_roles(*roles: str):
 
     async def checker(user: Annotated[User, Depends(current_user)]) -> User:
         if user.role not in roles:
-            logger.warning("forbidden: user=%s role=%s needs=%s", user.username, user.role, roles)
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not enough rights")
         return user
 
