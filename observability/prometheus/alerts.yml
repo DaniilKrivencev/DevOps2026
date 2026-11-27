@@ -1,0 +1,17 @@
+groups:
+  - name: cityduma
+    rules:
+      - alert: CityDumaDatabaseUnavailable
+        expr: cityduma_database_up{job="cityduma"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: PostgreSQL недоступен для приложения
+      - alert: CityDumaReplicaUnreachable
+        expr: up{job="cityduma"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus не может собрать метрики экземпляра

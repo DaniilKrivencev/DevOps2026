@@ -1,0 +1,29 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 5s
+tests:
+  - interval: 5s
+    input_series:
+      - series: 'cityduma_database_up{job="cityduma",instance="app1:8000"}'
+        values: '1 0 0 0 0 1'
+      - series: 'up{job="cityduma",instance="app1:8000"}'
+        values: '1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: CityDumaDatabaseUnavailable
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: CityDumaDatabaseUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: cityduma
+              instance: "app1:8000"
+              severity: critical
+            exp_annotations:
+              summary: PostgreSQL недоступен для приложения
+      - eval_time: 25s
+        alertname: CityDumaDatabaseUnavailable
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: CityDumaReplicaUnreachable
+        exp_alerts: []
