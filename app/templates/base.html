@@ -660,10 +660,12 @@ function confirm2(title, desc) {
   document.getElementById('confirm-ok').focus();
   return new Promise(res => { _confirmResolve = res; });
 }
-document.getElementById('confirm-ok').onclick = () => { closeConfirm(); _confirmResolve && _confirmResolve(true); };
-function closeConfirm() {
+document.getElementById('confirm-ok').onclick = () => closeConfirm(true);
+function closeConfirm(confirmed = false) {
   document.getElementById('confirm-overlay').classList.remove('open');
-  _confirmResolve && _confirmResolve(false);
+  const resolve = _confirmResolve;
+  _confirmResolve = null;
+  if (resolve) resolve(confirmed);
 }
 document.getElementById('confirm-overlay').addEventListener('keydown', e => { if(e.key==='Escape') closeConfirm(); });
 
